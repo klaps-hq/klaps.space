@@ -3,6 +3,7 @@ import { IGenre, IMovieSummary } from "@/interfaces/IMovies";
 import { isChainCinema } from "./cinema-chains";
 import { ScreeningGroupFilters } from "./screening-filters";
 import { wallTimeToInstant } from "./warsaw-time";
+import { screeningSpecialLabel } from "./screening-special";
 
 // Screening groups cross into client components (cards, filter islands) and
 // are serialized into the RSC payload of every listing. Shipping whole
@@ -25,6 +26,12 @@ export interface IRepertoireMovie
    * weigh more than the listing itself. Absent means a regular link.
    */
   noindex?: true;
+  /**
+   * Special-screening label (screeningSpecialLabel) when the film's marked
+   * screenings in this listing share one, e.g. "Repremiera RESET". Absent
+   * for regular films, so it costs nothing on most cards.
+   */
+  special?: string;
 }
 
 /**
@@ -60,21 +67,38 @@ export interface IRepertoire {
   groups: IRepertoireGroup[];
 }
 
+// One label per card: shown only when the film's marked screenings agree
+// (all part of one re-release or cycle). Mixed marks would need a label per
+// showtime, which the card has no room for.
+const groupSpecialLabel = (group: IScreeningGroup): string | null => {
+  const labels = new Set(
+    group.screenings
+      .map(screeningSpecialLabel)
+      .filter((label): label is string => label !== null)
+  );
+  return labels.size === 1 ? [...labels][0] : null;
+};
+
 const toRepertoireMovie = (
-  movie: IMovieSummary,
+  group: IScreeningGroup,
   indexableMovies: ReadonlySet<string> | null
-): IRepertoireMovie => ({
-  id: movie.id,
-  slug: movie.slug,
-  title: movie.title,
-  titleOriginal: movie.titleOriginal,
-  productionYear: movie.productionYear,
-  posterUrl: movie.posterUrl,
-  genres: movie.genres.map(({ id, name }) => ({ id, name })),
-  ...(indexableMovies && !indexableMovies.has(movie.slug)
-    ? { noindex: true as const }
-    : {}),
-});
+): IRepertoireMovie => {
+  const { movie } = group;
+  const special = groupSpecialLabel(group);
+  return {
+    id: movie.id,
+    slug: movie.slug,
+    title: movie.title,
+    titleOriginal: movie.titleOriginal,
+    productionYear: movie.productionYear,
+    posterUrl: movie.posterUrl,
+    genres: movie.genres.map(({ id, name }) => ({ id, name })),
+    ...(indexableMovies && !indexableMovies.has(movie.slug)
+      ? { noindex: true as const }
+      : {}),
+    ...(special ? { special } : {}),
+  };
+};
 
 const buildRepertoire = (
   groups: IScreeningGroup[],
@@ -82,7 +106,7 @@ const buildRepertoire = (
 ): IRepertoire => {
   const cities = new Map<number, IRepertoireCity>();
   const repertoireGroups = groups.map((group) => ({
-    movie: toRepertoireMovie(group.movie, indexableMovies),
+    movie: toRepertoireMovie(group, indexableMovies),
     screenings: group.screenings.map((screening): IRepertoireScreening => {
       const { city } = screening.cinema;
       if (!cities.has(city.id)) {

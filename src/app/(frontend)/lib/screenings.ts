@@ -7,12 +7,14 @@ import {
   IMovieScreening,
   IMovieScreeningCinema,
   IMovieScreeningsPayload,
+  MovieScreeningTuple,
 } from "@/interfaces/IScreenings";
 import { IGenre, IMovie, PaginatedResponse } from "@/interfaces/IMovies";
 import { ICinemaSummary } from "@/interfaces/ICinema";
 import { apiFetch } from "./client";
 import { dropPastScreeningGroups, dropPastScreenings } from "./screening-filters";
 import { isChainCinema } from "./cinema-chains";
+import { pickScreeningSpecial, screeningSpecialLabel } from "./screening-special";
 
 // The API embeds whole movie, genre, cinema and city records in every
 // screening: descriptions, ticket URLs, population. One popular film carried
@@ -56,6 +58,7 @@ const slimScreening = (screening: IScreening): IScreening => ({
   dateTime: screening.dateTime,
   isDubbing: screening.isDubbing,
   isSubtitled: screening.isSubtitled,
+  ...pickScreeningSpecial(screening),
   cinema: slimCinema(screening.cinema),
 });
 
@@ -220,6 +223,23 @@ export const getScreenings = async (
   }
 };
 
+/**
+ * How far ahead a film page lists screenings. Without dateTo the API stops
+ * 30 days out, which hid screenings added by hand further ahead (a
+ * distributor's re-release dated for January, KLA-81). The scraper only
+ * looks about a month ahead, so a long horizon costs nothing on regular
+ * films. The film sitemap counts every upcoming screening, so this also
+ * keeps the page's indexability rule closer to the API's.
+ */
+const MOVIE_SCREENINGS_HORIZON_DAYS = 365;
+
+/** Last day of the film page window as YYYY-MM-DD (Warsaw calendar). */
+const movieScreeningsDateTo = (): string => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + MOVIE_SCREENINGS_HORIZON_DAYS);
+  return date.toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+};
+
 export const getMovieScreenings = async (
   params: GetMovieScreeningsParams
 ): Promise<IScreening[]> => {
@@ -229,6 +249,7 @@ export const getMovieScreenings = async (
       params: {
         movieId: params.movieId,
         cityId: params.cityId ?? "",
+        dateTo: movieScreeningsDateTo(),
       },
     }
   );
@@ -573,13 +594,12 @@ export const toMovieScreeningsPayload = (
   }
   return {
     cinemas: [...cinemas.values()],
-    screenings: screenings.map((s) => [
-      s.id,
-      s.dateTime,
-      s.date,
-      s.time,
-      s.cinema.id,
-    ]),
+    screenings: screenings.map((s): MovieScreeningTuple => {
+      const special = screeningSpecialLabel(s);
+      return special
+        ? [s.id, s.dateTime, s.date, s.time, s.cinema.id, special]
+        : [s.id, s.dateTime, s.date, s.time, s.cinema.id];
+    }),
   };
 };
 
@@ -589,8 +609,9 @@ export const fromMovieScreeningsPayload = ({
   screenings,
 }: IMovieScreeningsPayload): IMovieScreening[] => {
   const byId = new Map(cinemas.map((cinema) => [cinema.id, cinema]));
-  return screenings.flatMap(([id, dateTime, date, time, cinemaId]) => {
+  return screenings.flatMap(([id, dateTime, date, time, cinemaId, special]) => {
     const cinema = byId.get(cinemaId);
-    return cinema ? [{ id, dateTime, date, time, cinema }] : [];
+    if (!cinema) return [];
+    return [{ id, dateTime, date, time, cinema, ...(special ? { special } : {}) }];
   });
 };

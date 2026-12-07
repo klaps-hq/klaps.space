@@ -10,6 +10,7 @@ import {
 import CityField from "@/app/(home)/_components/screenings/city-field";
 import AddToCalendarButton from "@/components/common/add-to-calendar-button";
 import ShareButton from "@/components/common/share-button";
+import SpecialBadge from "@/components/common/special-badge";
 import { usePreferredCity } from "@/contexts/city-context";
 import { useNow } from "@/hooks/use-now";
 import { dropPastScreenings } from "@/lib/screening-filters";
@@ -34,10 +35,16 @@ interface MovieScreeningsProps {
   movieDuration: number | null;
   // Outbound cinema URLs keyed by cinema slug (see getCinemaOutboundUrls).
   cinemaUrls?: Record<string, string>;
+  // Label carried by every screening of the film, already shown once in
+  // the section header, so rows do not repeat it.
+  sharedSpecial?: string | null;
 }
 
 interface ScreeningTimeProps {
   screening: IMovieScreening;
+  // Shown under the date when the row's screenings differ in their mark;
+  // a mark shared by the whole row is shown once, next to the cinema.
+  showSpecial: boolean;
 }
 
 const formatFullDateLabel = (dateStr: string): string => {
@@ -63,7 +70,10 @@ const formatShortDate = (dateStr: string): string =>
 // We do not sell tickets or broker reservations, so the time is plain
 // text and never links out to a booking page. The id is the fragment of
 // the screening's ScreeningEvent url, so that url points at this chip.
-const ScreeningTime: React.FC<ScreeningTimeProps> = ({ screening }) => {
+const ScreeningTime: React.FC<ScreeningTimeProps> = ({
+  screening,
+  showSpecial,
+}) => {
   return (
     <span
       id={screeningAnchorId(screening.cinema.slug, screening.dateTime)}
@@ -75,6 +85,11 @@ const ScreeningTime: React.FC<ScreeningTimeProps> = ({ screening }) => {
       <span className="text-[10px] uppercase tracking-[0.2em] tabular-nums text-white/50">
         {formatShortDate(screening.date)}
       </span>
+      {showSpecial && screening.special && (
+        <span className="max-w-[14ch] text-center text-[9px] uppercase tracking-[0.18em] text-white/80">
+          {screening.special}
+        </span>
+      )}
     </span>
   );
 };
@@ -86,6 +101,7 @@ interface CinemaRowProps {
   movieDuration: number | null;
   activeDate: string;
   cinemaUrl: string | undefined;
+  sharedSpecial: string | null;
 }
 
 interface CinemaSiteActionProps {
@@ -140,6 +156,7 @@ const CinemaRow: React.FC<CinemaRowProps> = ({
   movieDuration,
   activeDate,
   cinemaUrl,
+  sharedSpecial,
 }) => {
   const first = screenings[0];
   if (!first) return null;
@@ -147,6 +164,13 @@ const CinemaRow: React.FC<CinemaRowProps> = ({
   const sorted = [...screenings].sort((a, b) =>
     a.dateTime.localeCompare(b.dateTime),
   );
+
+  // One mark for the whole row when every screening carries the same one
+  // (a re-release), unless the header already shows it for the whole film;
+  // otherwise each hour chip shows its own.
+  const specials = new Set(sorted.map((s) => s.special ?? null));
+  const uniform = specials.size === 1 ? (sorted[0].special ?? null) : null;
+  const rowSpecial = uniform === sharedSpecial ? null : uniform;
 
   // Deep link back to this exact view: the ?city/?date params preselect
   // the sharer's city and date, #seanse scrolls to the screenings section.
@@ -205,11 +229,16 @@ const CinemaRow: React.FC<CinemaRowProps> = ({
           {first.cinema.street ? ` · ${first.cinema.street}` : ""}
           {isChainCinema(first.cinema.name) ? " · kino sieciowe" : ""}
         </span>
+        {rowSpecial && <SpecialBadge label={rowSpecial} className="mt-2" />}
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 md:justify-end md:gap-x-7 shrink-0">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:justify-end">
           {sorted.map((screening) => (
-            <ScreeningTime key={screening.id} screening={screening} />
+            <ScreeningTime
+              key={screening.id}
+              screening={screening}
+              showSpecial={uniform === null}
+            />
           ))}
         </div>
         {/* Desktop: quiet icon actions behind a divider. */}
@@ -290,6 +319,7 @@ const MovieScreenings: React.FC<MovieScreeningsProps> = ({
   movieSlug,
   movieDuration,
   cinemaUrls,
+  sharedSpecial = null,
 }) => {
   const { cityId, voivodeship, locationLabel, isHydrated, cities } =
     usePreferredCity();
@@ -494,6 +524,7 @@ const MovieScreenings: React.FC<MovieScreeningsProps> = ({
               movieDuration={movieDuration}
               activeDate={activeDate}
               cinemaUrl={cinemaUrls?.[cinemaScreenings[0].cinema.slug]}
+              sharedSpecial={sharedSpecial}
             />
           </li>
         ))}
