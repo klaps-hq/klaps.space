@@ -35,6 +35,8 @@ import RelatedMovies from "./_components/related-movies";
 import { pickRelatedMovies } from "@/lib/related-movies";
 import { getProgrammeProfile } from "@/lib/programme-profile";
 import ContentSection from "@/components/common/content-section";
+import SpecialBadge from "@/components/common/special-badge";
+import { screeningSpecialLabel } from "@/lib/screening-special";
 import ProgrammeProfile from "@/components/common/programme-profile";
 
 // ISR: cached HTML revalidated every 5 minutes. Reading cookies or
@@ -192,6 +194,11 @@ const MoviePage = async ({ params }: MoviePageProps) => {
   // The screenings list is a client island; it gets each venue once instead
   // of a full cinema record on every showtime.
   const screeningsPayload = toMovieScreeningsPayload(screenings);
+  // A mark carried by every screening (a distributor's re-release, KLA-81)
+  // is shown once under the heading instead of on every cinema row.
+  const specialLabels = new Set(screenings.map(screeningSpecialLabel));
+  const sharedSpecial =
+    specialLabels.size === 1 ? ([...specialLabels][0] ?? null) : null;
 
   // Internal linking: up to 6 similar movies, taken from the screenings feed
   // rather than the catalogue. Catalogue picks were mostly movies without
@@ -244,9 +251,19 @@ const MoviePage = async ({ params }: MoviePageProps) => {
           // first row.
           <div className="flex flex-col gap-10 md:gap-12">
             <div className="flex flex-col gap-5">
-              <h2 className="text-3xl md:text-4xl lg:text-5xl font-medium uppercase -tracking-[0.02em] leading-[1] text-white">
-                Seanse
-              </h2>
+              {/* The shared mark sits beside the heading, like a tag on the
+                  whole list, rather than between heading and lead. */}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <h2 className="text-3xl md:text-4xl lg:text-5xl font-medium uppercase -tracking-[0.02em] leading-[1] text-white">
+                  Seanse
+                </h2>
+                {sharedSpecial && (
+                  <SpecialBadge
+                    label={sharedSpecial}
+                    className="px-3 py-2 text-[11px] md:text-xs tracking-[0.22em]"
+                  />
+                )}
+              </div>
               <p className="max-w-[60ch] text-sm md:text-base text-white/65 leading-relaxed">
                 {buildMovieScreeningContext(
                   movie.title,
@@ -262,6 +279,7 @@ const MoviePage = async ({ params }: MoviePageProps) => {
                 movieSlug={movie.slug}
                 movieDuration={movie.duration}
                 cinemaUrls={cinemaUrls}
+                sharedSpecial={sharedSpecial}
               />
               <MovieScreeningCities screenings={screenings} />
             </div>

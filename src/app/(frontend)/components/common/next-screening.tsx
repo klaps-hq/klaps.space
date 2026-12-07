@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import AddToCalendarButton from "@/components/common/add-to-calendar-button";
+import SpecialBadge from "@/components/common/special-badge";
 import { usePreferredCity } from "@/contexts/city-context";
 import { useNow } from "@/hooks/use-now";
 import { dropPastScreenings } from "@/lib/screening-filters";
@@ -21,6 +22,8 @@ export interface NextScreeningItem {
   /** null renders plain text (a noindex page, e.g. a chain venue). */
   primaryHref: string | null;
   secondary?: string | null;
+  /** Special-screening label (screeningSpecialLabel), e.g. a re-release. */
+  special?: string | null;
   calendar: {
     title: string;
     location: string;
@@ -101,6 +104,7 @@ const NextScreening: React.FC<NextScreeningProps> = ({
             {next.secondary ? ` · ${next.secondary}` : ""}
           </span>
         </span>
+        {next.special && <SpecialBadge label={next.special} className="mt-1" />}
       </div>
       <AddToCalendarButton
         className="ml-auto shrink-0"

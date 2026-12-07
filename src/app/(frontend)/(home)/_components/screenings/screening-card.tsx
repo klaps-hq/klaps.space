@@ -116,6 +116,13 @@ const ScreeningCard: React.FC<ScreeningCardProps> = ({
             {movie.genres.length > 0 && <span>{movie.genres[0].name}</span>}
           </div>
         )}
+        {movie.special && (
+          // Wraps instead of truncating: an 8-column card is narrower than
+          // "Repremiera RESET" in tracked caps.
+          <span className="mt-1 w-fit max-w-full line-clamp-2 break-words border border-white/40 px-1.5 py-0.5 text-[9px] md:text-[10px] uppercase leading-tight tracking-[0.12em] text-white">
+            {movie.special}
+          </span>
+        )}
       </div>
 
       <div className="mt-1 flex flex-col gap-1 border-t border-white/10 pt-2.5">

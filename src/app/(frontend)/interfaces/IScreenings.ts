@@ -1,7 +1,31 @@
 import { ICinemaSummary } from "./ICinema";
 import { IMovieHero, IMovieSummary } from "./IMovies";
 
-export interface IScreening {
+/** Types of special screenings, as the API's SPECIAL_TYPES. */
+export type SpecialType =
+  | "cycle"
+  | "anniversary"
+  | "rerelease"
+  | "festival"
+  | "meeting"
+  | "live_music"
+  | "club"
+  | "marathon";
+
+/**
+ * Special-screening marks from GET /screenings. Optional because listings
+ * keep only the ones that are set (see pickScreeningSpecial).
+ */
+export interface IScreeningSpecial {
+  specialType?: SpecialType | null;
+  /** Own label, e.g. "Repremiera RESET". */
+  specialLabel?: string | null;
+  /** Edition or copy note, e.g. "4K" or "kopia 35 mm". */
+  editionNote?: string | null;
+  seriesSlug?: string | null;
+}
+
+export interface IScreening extends IScreeningSpecial {
   id: number;
   date: string;
   time: string;
@@ -70,10 +94,14 @@ export interface IMovieScreening {
   time: string;
   dateTime: string;
   cinema: IMovieScreeningCinema;
+  /** Special-screening label (screeningSpecialLabel), absent when regular. */
+  special?: string;
 }
 
-/** [id, dateTime, date, time, cinemaId] */
-export type MovieScreeningTuple = [number, string, string, string, number];
+/** [id, dateTime, date, time, cinemaId, specialLabel?] */
+export type MovieScreeningTuple =
+  | [number, string, string, string, number]
+  | [number, string, string, string, number, string];
 
 /**
  * Film page screenings as sent to the client island: each venue once and
