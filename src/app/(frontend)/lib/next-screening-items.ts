@@ -1,6 +1,7 @@
 import type { NextScreeningItem } from "@/components/common/next-screening";
 import { IScreening, IScreeningGroup } from "@/interfaces/IScreenings";
 import { SITE_URL } from "./site-config";
+import { screeningSpecialLabel } from "./screening-special";
 
 // Enough to survive showtimes passing while the ISR page is cached, without
 // shipping the whole repertoire to the client a second time.
@@ -31,6 +32,7 @@ export const cinemaNextScreeningItems = (
       primary: movie.title,
       primaryHref: `/filmy/${movie.slug}`,
       secondary: null,
+      special: screeningSpecialLabel(s),
       calendar: {
         title: `${movie.title} - ${s.cinema.name}`,
         location: cinemaLocation(s.cinema),
