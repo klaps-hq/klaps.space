@@ -163,11 +163,9 @@ export const buildProfileSentences = (
       )
     );
   } else if (subject.kind === "movie") {
-    sentences.push(
-      capitalize(
-        `${since}film pokazano w polskich kinach jako seans specjalny łącznie ${total} ${pluralPl(total, "raz", "razy", "razy")}, w ${venues}${cities}.`
-      )
-    );
+    // Nothing here: on a film page the stat tiles right above already say
+    // how many screenings, cinemas and cities, and repeating them in a
+    // sentence was the clutter the page was criticised for (KLA-78).
   } else {
     // No director name here: a genitive form ("filmów Kieślowskiego") would
     // need declension data the API does not have.
@@ -188,9 +186,8 @@ export const buildProfileSentences = (
     );
   }
   if (
-    (subject.kind === "genre" ||
-      subject.kind === "director" ||
-      subject.kind === "movie") &&
+    // Not on a film page, its "Miasta" list sits right next to the text.
+    (subject.kind === "genre" || subject.kind === "director") &&
     profile.topCities.length > 1
   ) {
     sentences.push(
@@ -267,8 +264,12 @@ export const buildProfileSentences = (
         : afternoon >= morning
           ? "po południu"
           : "przed południem";
+    // A film page shows the weekday chart beside the text, so only the
+    // part the chart does not carry (time of day) is said there.
     sentences.push(
-      `Seanse wypadają najczęściej ${wPrep(days[0])} ${joinPl(days)}, przeważnie ${time}.`
+      subject.kind === "movie"
+        ? `Seanse odbywają się przeważnie ${time}.`
+        : `Seanse wypadają najczęściej ${wPrep(days[0])} ${joinPl(days)}, przeważnie ${time}.`
     );
   }
 
