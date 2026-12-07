@@ -234,6 +234,44 @@ const ProgrammeProfile = ({
         };
 
   const [leadSentence, ...restSentences] = sentences;
+  const compact = subject.kind === "movie";
+
+  const chart = showChart ? (
+    <figure>
+      <figcaption className={`${META_CLASS} mb-3`}>
+        Seanse według dnia tygodnia
+      </figcaption>
+      <div className="flex items-end gap-2 md:gap-3 h-24 md:h-28" aria-hidden="true">
+        {profile.weekdays.map((count, index) => (
+          <div
+            key={WEEKDAY_SHORT[index]}
+            className="flex-1 flex flex-col items-center justify-end gap-1.5 h-full"
+          >
+            <span className="text-[10px] tabular-nums text-white/40">
+              {count}
+            </span>
+            <div
+              className="w-full max-w-5 bg-white/70"
+              style={{
+                height: `${Math.max((count / maxWeekday) * 100, count > 0 ? 4 : 1)}%`,
+                opacity: count > 0 ? 1 : 0.15,
+              }}
+            />
+            <span className="text-[10px] uppercase tracking-[0.18em] text-white/45">
+              {WEEKDAY_SHORT[index]}
+            </span>
+          </div>
+        ))}
+      </div>
+      {/* The bars are decorative; the same numbers in text for screen
+          readers and crawlers. */}
+      <p className="sr-only">
+        {profile.weekdays
+          .map((count, index) => `${WEEKDAY_SHORT[index]}: ${count}`)
+          .join(", ")}
+      </p>
+    </figure>
+  ) : null;
 
   return (
     <ContentSection
@@ -279,66 +317,50 @@ const ProgrammeProfile = ({
         )}
       </div>
 
-      <div className="mt-10 md:mt-12 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10">
-        <div className="md:col-span-7 flex flex-col gap-3 max-w-[60ch]">
-          {leadSentence && (
-            <p className="text-base md:text-lg text-white/80 leading-relaxed">
-              {leadSentence}
+      {compact ? (
+        <>
+          {/* Film page: the tiles carry the totals, so the prose is one quiet
+              line of what is left, and lists and chart share one row. */}
+          {sentences.length > 0 && (
+            <p className="mt-8 max-w-[60ch] text-sm md:text-[15px] text-white/55 leading-relaxed">
+              {sentences.join(" ")}
             </p>
           )}
-          {restSentences.map((sentence) => (
-            <p
-              key={sentence}
-              className="text-sm md:text-[15px] text-white/55 leading-relaxed"
-            >
-              {sentence}
-            </p>
-          ))}
-        </div>
-
-        {showChart && (
-          <figure className="md:col-span-5">
-            <figcaption className={`${META_CLASS} mb-3`}>
-              Seanse według dnia tygodnia
-            </figcaption>
-            <div className="flex items-end gap-2 md:gap-3 h-24 md:h-28" aria-hidden="true">
-              {profile.weekdays.map((count, index) => (
-                <div
-                  key={WEEKDAY_SHORT[index]}
-                  className="flex-1 flex flex-col items-center justify-end gap-1.5 h-full"
+          <div className="mt-10 md:mt-12 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-10 gap-y-10">
+            {lists.map((list) => (
+              <RankedList key={list.title} title={list.title} items={list.items} />
+            ))}
+            {chart}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="mt-10 md:mt-12 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10">
+            <div className="md:col-span-7 flex flex-col gap-3 max-w-[60ch]">
+              {leadSentence && (
+                <p className="text-base md:text-lg text-white/80 leading-relaxed">
+                  {leadSentence}
+                </p>
+              )}
+              {restSentences.map((sentence) => (
+                <p
+                  key={sentence}
+                  className="text-sm md:text-[15px] text-white/55 leading-relaxed"
                 >
-                  <span className="text-[10px] tabular-nums text-white/40">
-                    {count}
-                  </span>
-                  <div
-                    className="w-full max-w-5 bg-white/70"
-                    style={{
-                      height: `${Math.max((count / maxWeekday) * 100, count > 0 ? 4 : 1)}%`,
-                      opacity: count > 0 ? 1 : 0.15,
-                    }}
-                  />
-                  <span className="text-[10px] uppercase tracking-[0.18em] text-white/45">
-                    {WEEKDAY_SHORT[index]}
-                  </span>
-                </div>
+                  {sentence}
+                </p>
               ))}
             </div>
-            {/* The bars are decorative; the same numbers in text for screen
-                readers and crawlers. */}
-            <p className="sr-only">
-              {profile.weekdays
-                .map((count, index) => `${WEEKDAY_SHORT[index]}: ${count}`)
-                .join(", ")}
-            </p>
-          </figure>
-        )}
-      </div>
+            {chart && <div className="md:col-span-5">{chart}</div>}
+          </div>
 
-      <div className="mt-10 md:mt-12 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-8">
-        {lists.map((list) => (
-          <RankedList key={list.title} title={list.title} items={list.items} />
-        ))}
-      </div>
+          <div className="mt-10 md:mt-12 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-8">
+            {lists.map((list) => (
+              <RankedList key={list.title} title={list.title} items={list.items} />
+            ))}
+          </div>
+        </>
+      )}
     </ContentSection>
   );
 };
