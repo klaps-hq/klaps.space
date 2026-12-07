@@ -23,7 +23,6 @@ import {
 const MAX_DESCRIPTION_LENGTH = 155;
 import Footer from "@/app/(home)/_components/footer";
 import SiteHeader from "@/components/common/site-header";
-import NextScreening from "@/components/common/next-screening";
 import Breadcrumbs from "@/components/ui/breadcrumbs";
 import MovieHero from "./_components/movie-hero";
 import MovieAbout from "./_components/movie-about";
@@ -33,7 +32,6 @@ import MovieScreeningCities, {
 } from "./_components/movie-screening-cities";
 import MovieRecentVenues from "./_components/movie-recent-venues";
 import RelatedMovies from "./_components/related-movies";
-import { movieNextScreeningItems } from "@/lib/next-screening-items";
 import { pickRelatedMovies } from "@/lib/related-movies";
 import { getProgrammeProfile } from "@/lib/programme-profile";
 import ContentSection from "@/components/common/content-section";
@@ -241,41 +239,32 @@ const MoviePage = async ({ params }: MoviePageProps) => {
             cinemaUrls={cinemaUrls}
           />
         ) : (
+          // The list is the core of the page and gets the full width. No
+          // separate "next screening" block: it only repeated the list's
+          // first row.
           <div className="flex flex-col gap-10 md:gap-12">
-            {/* Header row: prose lead on the left, the one fact most visitors
-                want (the next screening) on the right. The list below gets
-                the full width instead of sharing it with a sticky panel. */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-8 gap-x-12 lg:items-end">
-              <div className="lg:col-span-7 flex flex-col gap-5">
-                <h2 className="text-3xl md:text-4xl lg:text-5xl font-medium uppercase -tracking-[0.02em] leading-[1] text-white">
-                  Seanse
-                </h2>
-                <p className="max-w-[60ch] text-sm md:text-base text-white/65 leading-relaxed">
-                  {buildMovieScreeningContext(
-                    movie.title,
-                    movie.productionYear,
-                    screenings
-                  )}
-                </p>
-              </div>
-              <NextScreening
-                preferCity
-                className="lg:col-span-5"
-                items={movieNextScreeningItems(screenings, movie)}
-              />
+            <div className="flex flex-col gap-5">
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-medium uppercase -tracking-[0.02em] leading-[1] text-white">
+                Seanse
+              </h2>
+              <p className="max-w-[60ch] text-sm md:text-base text-white/65 leading-relaxed">
+                {buildMovieScreeningContext(
+                  movie.title,
+                  movie.productionYear,
+                  screenings
+                )}
+              </p>
             </div>
-            <MovieScreenings
-              payload={screeningsPayload}
-              movieTitle={movie.title}
-              movieSlug={movie.slug}
-              movieDuration={movie.duration}
-              cinemaUrls={cinemaUrls}
-            />
-            <MovieScreeningCities
-              className="border-t border-white/10 pt-8 md:pt-10"
-              movieTitle={movie.title}
-              screenings={screenings}
-            />
+            <div className="flex flex-col gap-6">
+              <MovieScreenings
+                payload={screeningsPayload}
+                movieTitle={movie.title}
+                movieSlug={movie.slug}
+                movieDuration={movie.duration}
+                cinemaUrls={cinemaUrls}
+              />
+              <MovieScreeningCities screenings={screenings} />
+            </div>
           </div>
         )}
       </section>
