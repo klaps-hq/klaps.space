@@ -36,7 +36,11 @@ import { pickRelatedMovies } from "@/lib/related-movies";
 import { getProgrammeProfile } from "@/lib/programme-profile";
 import ContentSection from "@/components/common/content-section";
 import SpecialBadge from "@/components/common/special-badge";
-import { screeningSpecialLabel } from "@/lib/screening-special";
+import {
+  screeningSpecialLabel,
+  sharedScreeningDistributor,
+} from "@/lib/screening-special";
+import MovieDistributor from "./_components/movie-distributor";
 import ProgrammeProfile from "@/components/common/programme-profile";
 
 // ISR: cached HTML revalidated every 5 minutes. Reading cookies or
@@ -199,6 +203,7 @@ const MoviePage = async ({ params }: MoviePageProps) => {
   const specialLabels = new Set(screenings.map(screeningSpecialLabel));
   const sharedSpecial =
     specialLabels.size === 1 ? ([...specialLabels][0] ?? null) : null;
+  const distributor = sharedScreeningDistributor(screenings);
 
   // Internal linking: up to 6 similar movies, taken from the screenings feed
   // rather than the catalogue. Catalogue picks were mostly movies without
@@ -263,6 +268,7 @@ const MoviePage = async ({ params }: MoviePageProps) => {
                     className="px-3 py-2 text-[11px] md:text-xs tracking-[0.22em]"
                   />
                 )}
+                {distributor && <MovieDistributor distributor={distributor} />}
               </div>
               <p className="max-w-[60ch] text-sm md:text-base text-white/65 leading-relaxed">
                 {buildMovieScreeningContext(
