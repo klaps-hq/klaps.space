@@ -12,6 +12,18 @@ export type SpecialType =
   | "club"
   | "marathon";
 
+/** Distributor of the release a screening belongs to (KLA-82). */
+export interface IScreeningDistributor {
+  slug: string;
+  name: string;
+  /** White logo for the dark site. */
+  logoUrl: string | null;
+  /** The film's page at the distributor, else the distributor's site. */
+  url: string | null;
+  /** Partner links are marked rel="sponsored". */
+  isPartner: boolean;
+}
+
 /**
  * Special-screening marks from GET /screenings. Optional because listings
  * keep only the ones that are set (see pickScreeningSpecial).
@@ -23,6 +35,7 @@ export interface IScreeningSpecial {
   /** Edition or copy note, e.g. "4K" or "kopia 35 mm". */
   editionNote?: string | null;
   seriesSlug?: string | null;
+  distributor?: IScreeningDistributor | null;
 }
 
 export interface IScreening extends IScreeningSpecial {
